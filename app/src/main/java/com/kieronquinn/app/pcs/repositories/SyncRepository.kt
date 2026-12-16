@@ -48,7 +48,11 @@ class SyncRepositoryImpl(
         }
         val manifestState = manifestRepository.state.value
         val phenotypeState = phenotypeRepository.state.value?.unwrap()
-            ?: phenotypeRepository.state.filter { it !is PhenotypeState.Loading }.first()?.unwrap()
+            ?.takeIf { it is PhenotypeState.Loaded || it is PhenotypeState.Unavailable }
+            ?: phenotypeRepository.state
+                .filter { it != null && it !is PhenotypeState.Loading && it !is PhenotypeState.Applying }
+                .first()
+                ?.unwrap()
         if(manifestState !is ManifestState.Loaded) return SyncRequirements()
         if(phenotypeState !is PhenotypeState.Loaded) return SyncRequirements()
         val gitHubVersions = manifestState.versions

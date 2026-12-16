@@ -152,23 +152,35 @@ class DeviceConfigPropertiesRepositoryImpl(context: Context) : DeviceConfigPrope
         }
     }
 
-    override suspend fun overrideConfig(entries: List<DeviceConfigEntry>) {
+    override suspend fun overrideConfig(entries: List<DeviceConfigEntry>): Unit = shellLock.withLock {
         withContext(Dispatchers.IO) {
-            shell.newJob().apply {
-                entries.forEach {
-                    add("$OVERRIDE ${it.namespace} ${it.flag} ${it.value}")
+            withTimeoutOrNull(SHELL_TIMEOUT_MS) {
+                runCatching {
+                    shell.newJob().apply {
+                        entries.forEach {
+                            add("$OVERRIDE ${it.namespace} ${it.flag} ${it.value}")
+                        }
+                    }.exec()
+                }.onFailure {
+                    resetShell()
                 }
-            }.exec()
+            } ?: resetShell()
         }
     }
 
-    override suspend fun clearConfigOverrides(entries: List<DeviceConfigEntry>) {
+    override suspend fun clearConfigOverrides(entries: List<DeviceConfigEntry>): Unit = shellLock.withLock {
         withContext(Dispatchers.IO) {
-            shell.newJob().apply {
-                entries.forEach {
-                    add("$CLEAR ${it.namespace} ${it.flag}")
+            withTimeoutOrNull(SHELL_TIMEOUT_MS) {
+                runCatching {
+                    shell.newJob().apply {
+                        entries.forEach {
+                            add("$CLEAR ${it.namespace} ${it.flag}")
+                        }
+                    }.exec()
+                }.onFailure {
+                    resetShell()
                 }
-            }.exec()
+            } ?: resetShell()
         }
     }
 

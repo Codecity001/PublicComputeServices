@@ -9,6 +9,7 @@ import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.Retrofit
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Url
 
 interface ManifestService {
@@ -32,18 +33,23 @@ interface ManifestService {
     }
 
     @GET
-    fun get(@Url url: String): Call<ResponseBody>
+    fun get(
+        @Url url: String,
+        @Header("Cache-Control") cacheControl: String? = null
+    ): Call<ResponseBody>
 
     suspend fun getManifest(
         url: String,
         name: String? = null
     ): ByteArray? = withContext(Dispatchers.IO) {
-        val url = if(name != null) {
-            "$url$MANIFESTS_PATH$name"
+        val baseUrl = url.trim().trimEnd('/')
+        val requestUrl = if (name != null) {
+            "$baseUrl$MANIFESTS_PATH$name"
         } else {
-            "$url$MANIFEST_PATH"
+            "$baseUrl$MANIFEST_PATH"
         }
-        get(url).execute().body()?.bytes()
+        val cacheControl = if (name == null) "no-cache" else null
+        get(requestUrl, cacheControl).execute().body()?.bytes()
     }
 
 }

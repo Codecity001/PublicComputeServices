@@ -48,7 +48,7 @@ fun BaseUrlDialog(initialUrl: String?, onDismiss: () -> Unit) {
             viewModel.setUrl(validatedUrl)
         },
         validate = { url ->
-            viewModel.checkManifestUrl(url.trim())
+            viewModel.checkManifestUrl(url.trim().trimEnd('/'))
         }
     )
 }
@@ -115,9 +115,10 @@ private fun EnterURLDialog(
                 onClick = {
                     isLoading = true
                     scope.launch {
-                        val isValid = validate(urlState.text.toString())
+                        val normalizedUrl = urlState.text.toString().trim().trimEnd('/')
+                        val isValid = validate(normalizedUrl)
                         if (isValid) {
-                            onSuccess(urlState.text.toString())
+                            onSuccess(normalizedUrl)
                         } else {
                             hasError = true
                         }
